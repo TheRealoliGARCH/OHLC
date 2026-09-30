@@ -226,7 +226,7 @@ def evaluate(arrays, omit, ntrain, nval):
     perm=[]
     perm_delta=[]
     testf=f[ntrain+nval-1:-1]
-    for _ in range(100):
+    for _ in range(N_PERM):
         fp=rng.permutation(testf)
         pp=predict_beta(a,np.column_stack([cur,fp]))
         pr=float(np.sqrt(np.mean((pp-yt)**2)))
