@@ -93,13 +93,17 @@ def audit_dataset(path: Path) -> tuple[dict, set[date]]:
                 warnings.append(f"line {line_no}, {d.isoformat()}: {exc}")
                 continue
 
+            valid = True
             if min(o, h, l, c) <= 0:
                 warnings.append(f"line {line_no}, {d.isoformat()}: non-positive OHLC")
+                valid = False
             if h < max(o, c, l):
                 warnings.append(f"line {line_no}, {d.isoformat()}: High violates OHLC bounds")
+                valid = False
             if l > min(o, c, h):
                 warnings.append(f"line {line_no}, {d.isoformat()}: Low violates OHLC bounds")
-            else:
+                valid = False
+            if valid:
                 valid_dates.add(d)
 
     sorted_dates = sorted(dates)
