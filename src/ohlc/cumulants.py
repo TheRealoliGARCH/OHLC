@@ -15,12 +15,19 @@ def _central_moments(x, y):
             for a in range(5) for b in range(5-a) if a+b > 0}
 
 def joint_cumulants(r, q):
-    """Joint cumulants of (R,q) through total order four."""
+    """Centered joint cumulants of (R,q) through total order four.
+
+    The first-order entries are zero by construction because this field is
+    defined from centered variables. This keeps the feature vector fixed at
+    14 entries while separating location (means) from shape/dependence.
+    """
     r, q = np.asarray(r, float), np.asarray(q, float)
     if r.ndim != 1 or q.ndim != 1 or r.size != q.size or r.size < 2:
         raise ValueError("r and q must be one-dimensional arrays of equal length >= 2.")
     m = _central_moments(r, q)
-    mr, mq = float(np.mean(r)), float(np.mean(q))
+    # The field is defined in centered coordinates: first-order central
+    # cumulants vanish identically. Location information is carried by the
+    # state variables themselves, not by the cumulant field.
     k20, k11, k02 = m[(2,0)], m[(1,1)], m[(0,2)]
     k30, k21, k12, k03 = m[(3,0)], m[(2,1)], m[(1,2)], m[(0,3)]
     k40 = m[(4,0)] - 3*k20*k20
@@ -28,7 +35,8 @@ def joint_cumulants(r, q):
     k22 = m[(2,2)] - k20*k02 - 2*k11*k11
     k13 = m[(1,3)] - 3*k02*k11
     k04 = m[(0,4)] - 3*k02*k02
-    return np.array([mr,mq,k20,k11,k02,k30,k21,k12,k03,k40,k31,k22,k13,k04], float)
+    return np.array([0.0, 0.0, k20, k11, k02, k30, k21, k12, k03,
+                     k40, k31, k22, k13, k04], float)
 
 def rolling_features(r, q, window):
     """Rolling joint cumulants of (R,q)."""
