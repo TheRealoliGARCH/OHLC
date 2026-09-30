@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "purpose": "Define admissible empirical roles from the orthogonal OHLC registry without changing the coupled-ambiguity-factor specification.",
+  "principles": [
+    "Dataset quality, provenance, temporal compatibility, and model role remain separate dimensions.",
+    "Current development membership is unchanged unless explicitly revised by a separate methodological decision.",
+    "A dataset marked eligible for future or external validation is not automatically inserted into a model.",
+    "Held-out data remain outside development-factor construction and model selection.",
+    "Unresolved provenance or representation ambiguity blocks promotion to development or confirmatory validation until reviewed.",
+    "Short temporal windows are restrictions on what can be estimated, not composite data-quality penalties."
+  ],
+  "designs": {
+    "development": {
+      "role": "CURRENT_DEVELOPMENT",
+      "datasets": ["SENSEX", "DAX", "FTSE100", "SP500", "SMI"],
+      "rules": [
+        "Use only the existing development markets.",
+        "Preserve train-only scaling and development-factor fitting.",
+        "Do not add newly acquired datasets merely because they pass the machine audit."
+      ]
+    },
+    "held_out_market_validation": {
+      "role": "HELD_OUT_VALIDATION",
+      "datasets": ["RUSSELL2000"],
+      "rules": [
+        "The held-out market is excluded from development-factor construction.",
+        "Hyperparameter selection is performed without the held-out market.",
+        "Chronological validation and test separation remain intact.",
+        "Permutation inference remains unchanged."
+      ]
+    },
+    "future_validation_pool": {
+      "role": "FUTURE_VALIDATION_ELIGIBLE",
+      "datasets": [
+        "NIKKEI225",
+        "ASX200",
+        "CAC40",
+        "SHANGHAI_COMPOSITE",
+        "TAIWAN_WEIGHTED",
+        "IBEX35",
+        "FTSEMIB",
+        "BOVESPA",
+        "BMV_IPC"
+      ],
+      "rules": [
+        "These datasets may be considered for a separately pre-registered validation design.",
+        "They are not part of the current development factor.",
+        "Selection of a validation subset must be declared before inspecting comparative predictive results."
+      ]
+    },
+    "provenance_review_pool": {
+      "role": "EXTERNAL_VALIDATION_ONLY_PENDING_REVIEW",
+      "datasets": [
+        "KOSPI",
+        "HANGSENG",
+        "TSX_COMPOSITE",
+        "JTOPI",
+        "EUROSTOXX50"
+      ],
+      "rules": [
+        "Do not promote these datasets into development or confirmatory validation until the documented warning/provenance issue is resolved.",
+        "Preserve the raw repository representation and provenance documentation.",
+        "Resolution must distinguish source defects from source conventions and genuine market observations."
+      ]
+    }
+  },
+  "non_goals": [
+    "No composite ranking of datasets.",
+    "No deletion or imputation of flagged observations.",
+    "No retuning of B, W, H, k, ridge lambdas, rho, or permutation settings.",
+    "No inference about model performance from role assignment alone."
+  ]
+}
