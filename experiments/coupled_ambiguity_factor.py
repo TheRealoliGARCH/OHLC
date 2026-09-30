@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import csv, io, json, math, urllib.request
+import csv, io, json, math
 from pathlib import Path
 import numpy as np
 from scipy.optimize import minimize_scalar
@@ -8,9 +8,9 @@ from scipy.optimize import minimize_scalar
 RHO = 0.03
 MARKETS = {
     "SENSEX": ("local", "data/SENSEX.csv"),
-    "DAX": ("url", "https://raw.githubusercontent.com/Hareeshkesavan/Stock-Market-Dataset/main/DAX%20Historical%20Data.csv"),
-    "FTSE100": ("url", "https://raw.githubusercontent.com/Hareeshkesavan/Stock-Market-Dataset/main/FTSE%20100%20Historical%20Data.csv"),
-    "SP500": ("url", "https://raw.githubusercontent.com/Hareeshkesavan/Stock-Market-Dataset/main/S%26P%20500%20Historical%20Data.csv"),
+    "DAX": ("local", "data/DAX.csv"),
+    "FTSE100": ("local", "data/FTSE100.csv"),
+    "SP500": ("local", "data/SP500.csv"),
 }
 BLOCKS = (20, 40, 60)
 CFG = {20: (40, 5, 10), 40: (20, 5, 3), 60: (15, 3, 3)}
@@ -26,8 +26,7 @@ def load_market(name, source, path_or_url):
     if source == "local":
         text = Path(path_or_url).read_text(encoding="utf-8-sig")
     else:
-        with urllib.request.urlopen(path_or_url, timeout=60) as f:
-            text = f.read().decode("utf-8-sig")
+        raise ValueError(f"Unsupported market source: {source}")
     rows = list(csv.DictReader(io.StringIO(text)))
     out = []
     for r in rows:
