@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 OUT_DIR = ROOT / "results"
-REQUIRED = ("Date", "Open", "High", "Low", "Close")
+REQUIRED = ("Date", "Open", "High", "Low")
 
 DATASETS = [
     "SENSEX", "DAX", "FTSE100", "SP500", "SMI", "RUSSELL2000",
@@ -56,17 +56,21 @@ def parse_number(value: str) -> float:
 
 def audit_dataset(path: Path) -> tuple[dict, set[date]]:
     errors: list[str] = []
+    warnings: list[str] = []
     dates: list[date] = []
+    valid_dates: set[date] = set()
     seen: set[date] = set()
 
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         fields = reader.fieldnames or []
         missing = [c for c in REQUIRED if c not in fields]
+        if "Close" not in fields and "Price" not in fields:
+            missing.append("Close or Price")
         if missing:
             errors.append(f"missing columns: {missing}")
         if errors:
-            return {"errors": errors}, set()
+            return {"errors": errors, "warnings": warnings}, set()
 
         for line_no, row in enumerate(reader, start=2):
             try:
@@ -84,21 +88,23 @@ def audit_dataset(path: Path) -> tuple[dict, set[date]]:
                 o = parse_number(row["Open"])
                 h = parse_number(row["High"])
                 l = parse_number(row["Low"])
-                c = parse_number(row["Close"])
+                c = parse_number(row["Close"] if "Close" in fields else row["Price"])
             except ValueError as exc:
-                errors.append(f"line {line_no}, {d.isoformat()}: {exc}")
+                warnings.append(f"line {line_no}, {d.isoformat()}: {exc}")
                 continue
 
             if min(o, h, l, c) <= 0:
-                errors.append(f"line {line_no}, {d.isoformat()}: non-positive OHLC")
+                warnings.append(f"line {line_no}, {d.isoformat()}: non-positive OHLC")
             if h < max(o, c, l):
-                errors.append(f"line {line_no}, {d.isoformat()}: High violates OHLC bounds")
+                warnings.append(f"line {line_no}, {d.isoformat()}: High violates OHLC bounds")
             if l > min(o, c, h):
-                errors.append(f"line {line_no}, {d.isoformat()}: Low violates OHLC bounds")
+                warnings.append(f"line {line_no}, {d.isoformat()}: Low violates OHLC bounds")
+            else:
+                valid_dates.add(d)
 
     sorted_dates = sorted(dates)
     if dates != sorted_dates:
-        errors.append("dates are not sorted ascending")
+        warnings.append("dates are not sorted ascending")
 
     summary = {
         "file": str(path.relative_to(ROOT)),
@@ -106,9 +112,12 @@ def audit_dataset(path: Path) -> tuple[dict, set[date]]:
         "start": min(dates).isoformat() if dates else None,
         "end": max(dates).isoformat() if dates else None,
         "unique_dates": len(seen),
+        "valid_ohlc_dates": len(valid_dates),
         "errors": errors,
+        "warnings": warnings,
+        "model_usable": not errors and not warnings,
     }
-    return summary, seen
+    return summary, valid_dates
 
 
 def main() -> int:
@@ -141,6 +150,8 @@ def main() -> int:
         "datasets": summaries,
         "dataset_count": len(DATASETS),
         "valid_dataset_count": sum(not s.get("errors") for s in summaries.values()),
+        "model_clean_dataset_count": sum(s.get("model_usable", False) for s in summaries.values()),
+        "warning_count": sum(len(s.get("warnings", [])) for s in summaries.values()),
         "global_common_dates": {
             "count": len(common_dates),
             "start": min(common_dates).isoformat() if common_dates else None,
