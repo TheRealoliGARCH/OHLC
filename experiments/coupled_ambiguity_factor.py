@@ -177,16 +177,10 @@ def gamma_series(rows, B, W, H, k, input_dim):
             out.append(g); od.append(dates[t-1])
     return np.asarray(out), od
 
-def align(series):
-    common = None
-    for _,(_,d) in series.items():
-        s=set(d); common=s if common is None else common&s
-    dates=sorted(common)
-    arrays={}
-    for m,(g,d) in series.items():
-        mp={dd:i for i,dd in enumerate(d)}
-        arrays[m]=g[np.asarray([mp[x] for x in dates],dtype=int)]
-    return dates, arrays
+def common_daily_rows(rows):
+    maps={m:{r[0]:r for r in rr} for m,rr in rows.items()}
+    dates=sorted(set.intersection(*(set(mp) for mp in maps.values())))
+    return dates,{m:[maps[m][d] for d in dates] for m in maps}
 
 def normalize_train(arrays, nfit):
     mu={m:a[:nfit].mean(0) for m,a in arrays.items()}
@@ -241,13 +235,15 @@ def evaluate(arrays, omit, ntrain, nval):
     }
 
 def main():
-    rows={m:load_market(m,*spec) for m,spec in MARKETS.items()}
+    rows0={m:load_market(m,*spec) for m,spec in MARKETS.items()}
+    dates_daily,rows=common_daily_rows(rows0)
     all_results=[]
     for B in BLOCKS:
         W,H,k=CFG[B]
         for state_name,input_dim in (("low",3),("full",12)):
             series={m:gamma_series(r,B,W,H,k,input_dim) for m,r in rows.items()}
-            dates,arrays=align(series)
+            arrays={m:g for m,(g,d) in series.items()}
+            dates=series["SENSEX"][1]
             n=len(dates)
             if n<30:
                 raise RuntimeError(f"Too few aligned periods for B={B}, state={state_name}: {n}")
