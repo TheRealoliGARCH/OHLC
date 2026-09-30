@@ -245,7 +245,7 @@ def main():
             arrays={m:g for m,(g,d) in series.items()}
             dates=series["SENSEX"][1]
             n=len(dates)
-            if n<30:
+            if n<20:
                 raise RuntimeError(f"Too few aligned periods for B={B}, state={state_name}: {n}")
             ntrain=int(0.60*n); nval=int(0.20*n)
             for market in arrays:
