@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 OUT_DIR = ROOT / "results"
+REGISTRY_PATH = DATA_DIR / "data_registry.json"
 REQUIRED = ("Date", "Open", "High", "Low")
 
 DATASETS = [
@@ -52,6 +53,40 @@ def parse_number(value: str) -> float:
     if not math.isfinite(x):
         raise ValueError("non-finite numeric value")
     return x
+
+
+def load_registry() -> dict:
+    with REGISTRY_PATH.open("r", encoding="utf-8") as handle:
+        registry = json.load(handle)
+
+    datasets = registry.get("datasets", {})
+    statuses = registry.get("statuses", {})
+    required_dimensions = (
+        "provenance_status",
+        "representation_status",
+        "numerical_integrity_status",
+        "temporal_status",
+        "model_role",
+    )
+    missing_datasets = sorted(set(DATASETS) - set(datasets))
+    extra_datasets = sorted(set(datasets) - set(DATASETS))
+    if missing_datasets or extra_datasets:
+        raise ValueError(
+            "registry dataset mismatch: "
+            f"missing={missing_datasets}, extra={extra_datasets}"
+        )
+
+    for dimension in required_dimensions:
+        allowed = set(statuses.get(dimension, []))
+        if not allowed:
+            raise ValueError(f"registry has no allowed statuses for {dimension}")
+        for name in DATASETS:
+            value = datasets[name].get(dimension)
+            if value not in allowed:
+                raise ValueError(
+                    f"{name}: invalid {dimension}={value!r}; allowed={sorted(allowed)}"
+                )
+    return registry
 
 
 def audit_dataset(path: Path) -> tuple[dict, set[date]]:
@@ -125,6 +160,12 @@ def audit_dataset(path: Path) -> tuple[dict, set[date]]:
 
 
 def main() -> int:
+    try:
+        registry = load_registry()
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"ERROR: data registry validation failed: {exc}")
+        return 1
+
     summaries: dict[str, dict] = {}
     date_sets: dict[str, set[date]] = {}
     all_errors: list[str] = []
@@ -136,6 +177,7 @@ def main() -> int:
             all_errors.append(f"{name}: file missing")
             continue
         summary, dates = audit_dataset(path)
+        summary.update(registry["datasets"][name])
         summaries[name] = summary
         date_sets[name] = dates
         all_errors.extend(f"{name}: {err}" for err in summary["errors"])
@@ -152,6 +194,17 @@ def main() -> int:
 
     result = {
         "datasets": summaries,
+        "registry_schema_version": registry.get("schema_version"),
+        "registry_status_counts": {
+            dimension: {
+                value: sum(
+                    s.get(dimension) == value
+                    for s in summaries.values()
+                )
+                for value in registry["statuses"][dimension]
+            }
+            for dimension in registry["statuses"]
+        },
         "dataset_count": len(DATASETS),
         "valid_dataset_count": sum(not s.get("errors") for s in summaries.values()),
         "model_clean_dataset_count": sum(s.get("model_usable", False) for s in summaries.values()),
