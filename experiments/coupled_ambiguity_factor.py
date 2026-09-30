@@ -11,6 +11,7 @@ MARKETS = {
     "DAX": ("local", "data/DAX.csv"),
     "FTSE100": ("local", "data/FTSE100.csv"),
     "SP500": ("local", "data/SP500.csv"),
+    "SMI": ("local", "data/SMI.csv"),
 }
 BLOCKS = (20, 40, 60)
 CFG = {20: (40, 5, 10), 40: (20, 5, 3), 60: (15, 3, 3)}
