@@ -15,6 +15,8 @@ MARKETS = {
 BLOCKS = (20, 40, 60)
 CFG = {20: (40, 5, 10), 40: (20, 5, 3), 60: (15, 3, 3)}
 LAMBDAS = (0.1, 1.0, 10.0, 100.0, 1000.0)
+N_PERM = 1000
+PERM_SEED = 20260930
 
 def parse_float(s):
     s = s.strip().replace(",", "").replace("%", "")
@@ -220,18 +222,29 @@ def evaluate(arrays, omit, ntrain, nval):
     pa=predict_beta(a,np.column_stack([cur,f[ntrain+nval-1:-1]]))
     rb=float(np.sqrt(np.mean((pb-yt)**2)))
     ra=float(np.sqrt(np.mean((pa-yt)**2)))
-    rng=np.random.default_rng(20260930)
+    rng=np.random.default_rng(PERM_SEED)
     perm=[]
+    perm_delta=[]
     testf=f[ntrain+nval-1:-1]
     for _ in range(100):
         fp=rng.permutation(testf)
         pp=predict_beta(a,np.column_stack([cur,fp]))
-        perm.append(float(np.sqrt(np.mean((pp-yt)**2))))
+        pr=float(np.sqrt(np.mean((pp-yt)**2)))
+        perm.append(pr)
+        perm_delta.append(rb-pr)
+    perm_delta=np.asarray(perm_delta)
+    # One-sided randomization p-value for an improvement (larger delta is better).
+    perm_p_improve=float((1+np.sum(perm_delta>=rb-ra))/(N_PERM+1))
     return {
         "n":len(y),"ntrain":ntrain,"nval":nval,"ntest":len(yt),
         "lambda":float(lam),"local_rmse":rb,"coupled_rmse":ra,
         "delta_rmse":rb-ra,"perm_mean_rmse":float(np.mean(perm)),
         "perm_sd_rmse":float(np.std(perm)),
+        "perm_delta_mean":float(np.mean(perm_delta)),
+        "perm_delta_sd":float(np.std(perm_delta)),
+        "perm_delta_q025":float(np.quantile(perm_delta,0.025)),
+        "perm_delta_q975":float(np.quantile(perm_delta,0.975)),
+        "perm_p_improve":perm_p_improve,
         "factor_rho1":float(np.corrcoef(f[1:ntrain],f[:ntrain-1])[0,1]),
         "scaling_fit":"train_only",
         "factor_fit":"train_only",
