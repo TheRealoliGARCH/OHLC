@@ -2,31 +2,46 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import numpy as np
-from .cumulants import rolling_features
+from .cumulants import FEATURE_NAMES, rolling_features
 from .geometry import geometry_to_ohlc, ohlc_to_geometry
-
 
 @dataclass(frozen=True)
 class CumulantOHLCModel:
-    a1: float = 0.0; a2: float = 0.0; a3: float = 0.0; a4: float = 0.0
-    b1: float = 0.0; b2: float = 0.0; b3: float = 0.0; b4: float = 0.0
-    c1: float = 0.0; c2: float = 0.0; c3: float = 0.0; c4: float = 0.0
-    d1: float = 0.0; d2: float = 0.0; d3: float = 0.0; d4: float = 0.0
+    """Reference cumulant-field transition map on (O,R,q)."""
+    a1: float = 0.0
+    a2: float = 0.0
+    a3: float = 0.0
+    a4: float = 0.0
+    c1: float = 0.0
+    c2: float = 0.0
+    c3: float = 0.0
+    c4: float = 0.0
+    d1: float = 0.0
+    d2: float = 0.0
+    d3: float = 0.0
+    d4: float = 0.0
 
-    def predict_one(self, window: np.ndarray) -> np.ndarray:
+    def _features(self, window):
         o, r, q = ohlc_to_geometry(window)
-        sigma_r, skew_r, kurt_r, _, _, _, corr = rolling_features(r, q, len(r))[-1]
-        o_next = o[-1] + self.a1*sigma_r + self.a2*sigma_r*skew_r + self.a3*sigma_r*kurt_r + self.a4*sigma_r*corr
-        r_raw = r[-1] + self.c1*sigma_r + self.c2*sigma_r*abs(skew_r) + self.c3*sigma_r*kurt_r + self.c4*r[-1]*corr**2
-        r_next = max(r_raw, 1e-12)
-        q_raw = self.d1*q[-1] + self.d2*skew_r + self.d3*corr + self.d4*kurt_r*q[-1]
-        q_next = np.tanh(q_raw)
-        close_adjustment = self.b1*sigma_r + self.b2*sigma_r*skew_r + self.b3*sigma_r*kurt_r + self.b4*sigma_r*corr
-        q_next = np.tanh(q_next + close_adjustment / r_next)
+        return dict(zip(FEATURE_NAMES, rolling_features(r, q, len(r))[-1]))
+
+    def predict_one(self, window):
+        o, r, q = ohlc_to_geometry(window)
+        k = self._features(window)
+        scale = np.sqrt(max(k["k20_r"], 0.0))
+        skew = k["k30_r"] / max(scale**3, 1e-12)
+        kurt = k["k40_r"] / max(k["k20_r"]**2, 1e-12)
+        corr = k["k11_rq"] / max(
+            np.sqrt(max(k["k20_r"], 0.0) * max(k["k02_q"], 0.0)), 1e-12
+        )
+        phi = np.array([scale, scale*skew, scale*kurt, scale*corr])
+        o_next = o[-1] + np.dot([self.a1,self.a2,self.a3,self.a4], phi)
+        r_next = max(r[-1] + np.dot([self.c1,self.c2,self.c3,self.c4], phi), 1e-12)
+        q_next = np.tanh(q[-1] + np.dot([self.d1,self.d2,self.d3,self.d4], phi))
         return geometry_to_ohlc(o_next, r_next, q_next)[0]
 
-    def predict(self, ohlc: np.ndarray, window: int) -> np.ndarray:
-        x = np.asarray(ohlc, dtype=float)
+    def predict(self, ohlc, window):
+        x = np.asarray(ohlc, float)
         if window < 2 or window >= len(x):
             raise ValueError("window must satisfy 2 <= window < len(ohlc).")
         ohlc_to_geometry(x)
