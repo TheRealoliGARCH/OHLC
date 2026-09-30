@@ -245,6 +245,7 @@ def evaluate(arrays, omit, ntrain, nval):
         "perm_delta_q025":float(np.quantile(perm_delta,0.025)),
         "perm_delta_q975":float(np.quantile(perm_delta,0.975)),
         "perm_p_improve":perm_p_improve,
+        "perm_delta_distribution":perm_delta.tolist(),
         "factor_rho1":float(np.corrcoef(f[1:ntrain],f[:ntrain-1])[0,1]),
         "scaling_fit":"train_only",
         "factor_fit":"train_only",
@@ -273,8 +274,9 @@ def main():
     Path("results").mkdir(exist_ok=True)
     Path("results/coupled_ambiguity_factor.json").write_text(json.dumps(all_results,indent=2))
     with open("results/coupled_ambiguity_factor.csv","w",newline="") as f:
-        fields=sorted(all_results[0])
-        w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(all_results)
+        fields=sorted(k for k in all_results[0] if k != "perm_delta_distribution")
+        w=csv.DictWriter(f,fieldnames=fields); w.writeheader();
+        w.writerows({k:v for k,v in r.items() if k in fields} for r in all_results)
 
 if __name__=="__main__":
     main()
