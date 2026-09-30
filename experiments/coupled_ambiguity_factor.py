@@ -185,7 +185,7 @@ def align(series):
     arrays={}
     for m,(g,d) in series.items():
         mp={dd:i for i,dd in enumerate(d)}
-        arrays[m]=g[np.asarray([mp[x] for x in dates])]
+        arrays[m]=g[np.asarray([mp[x] for x in dates],dtype=int)]
     return dates, arrays
 
 def normalize_train(arrays, nfit):
