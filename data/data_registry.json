@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "principle": "Orthogonal provenance, representation, integrity, temporal, and model-role classifications; no classification is a composite quality score.",
+  "statuses": {
+    "provenance_status": ["DOCUMENTED_SOURCE", "REQUIRES_PROVENANCE_REVIEW"],
+    "representation_status": ["VERIFIED", "VERIFIED_WITH_SOURCE_CONVENTION", "VERIFIED_AFTER_SOURCE_FIELD_CORRECTION", "REQUIRES_PROVENANCE_REVIEW"],
+    "numerical_integrity_status": ["CLEAN", "WARNINGS_PRESENT"],
+    "temporal_status": ["OBSERVED_WINDOW", "SHORT_WINDOW_REQUIRES_ROLE_RESTRICTION"],
+    "model_role": ["CURRENT_DEVELOPMENT", "HELD_OUT_VALIDATION", "FUTURE_VALIDATION_ELIGIBLE", "EXTERNAL_VALIDATION_ONLY_PENDING_REVIEW"]
+  },
+  "datasets": {
+    "SENSEX": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "CLEAN", "temporal_status": "OBSERVED_WINDOW", "model_role": "CURRENT_DEVELOPMENT"},
+    "DAX": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED_WITH_SOURCE_CONVENTION", "numerical_integrity_status": "WARNINGS_PRESENT", "temporal_status": "OBSERVED_WINDOW", "model_role": "CURRENT_DEVELOPMENT"},
+    "FTSE100": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED_WITH_SOURCE_CONVENTION", "numerical_integrity_status": "WARNINGS_PRESENT", "temporal_status": "OBSERVED_WINDOW", "model_role": "CURRENT_DEVELOPMENT"},
+    "SP500": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED_WITH_SOURCE_CONVENTION", "numerical_integrity_status": "WARNINGS_PRESENT", "temporal_status": "OBSERVED_WINDOW", "model_role": "CURRENT_DEVELOPMENT"},
+    "SMI": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "WARNINGS_PRESENT", "temporal_status": "SHORT_WINDOW_REQUIRES_ROLE_RESTRICTION", "model_role": "CURRENT_DEVELOPMENT"},
+    "RUSSELL2000": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "CLEAN", "temporal_status": "OBSERVED_WINDOW", "model_role": "HELD_OUT_VALIDATION"},
+    "NIKKEI225": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "CLEAN", "temporal_status": "OBSERVED_WINDOW", "model_role": "FUTURE_VALIDATION_ELIGIBLE"},
+    "KOSPI": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "WARNINGS_PRESENT", "temporal_status": "OBSERVED_WINDOW", "model_role": "EXTERNAL_VALIDATION_ONLY_PENDING_REVIEW"},
+    "HANGSENG": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "WARNINGS_PRESENT", "temporal_status": "OBSERVED_WINDOW", "model_role": "EXTERNAL_VALIDATION_ONLY_PENDING_REVIEW"},
+    "ASX200": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED_AFTER_SOURCE_FIELD_CORRECTION", "numerical_integrity_status": "CLEAN", "temporal_status": "OBSERVED_WINDOW", "model_role": "FUTURE_VALIDATION_ELIGIBLE"},
+    "CAC40": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "CLEAN", "temporal_status": "OBSERVED_WINDOW", "model_role": "FUTURE_VALIDATION_ELIGIBLE"},
+    "SHANGHAI_COMPOSITE": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "CLEAN", "temporal_status": "OBSERVED_WINDOW", "model_role": "FUTURE_VALIDATION_ELIGIBLE"},
+    "TSX_COMPOSITE": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "REQUIRES_PROVENANCE_REVIEW", "numerical_integrity_status": "WARNINGS_PRESENT", "temporal_status": "OBSERVED_WINDOW", "model_role": "EXTERNAL_VALIDATION_ONLY_PENDING_REVIEW"},
+    "TAIWAN_WEIGHTED": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "CLEAN", "temporal_status": "OBSERVED_WINDOW", "model_role": "FUTURE_VALIDATION_ELIGIBLE"},
+    "IBEX35": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "CLEAN", "temporal_status": "OBSERVED_WINDOW", "model_role": "FUTURE_VALIDATION_ELIGIBLE"},
+    "JTOPI": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "WARNINGS_PRESENT", "temporal_status": "OBSERVED_WINDOW", "model_role": "EXTERNAL_VALIDATION_ONLY_PENDING_REVIEW"},
+    "EUROSTOXX50": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "WARNINGS_PRESENT", "temporal_status": "OBSERVED_WINDOW", "model_role": "EXTERNAL_VALIDATION_ONLY_PENDING_REVIEW"},
+    "FTSEMIB": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "CLEAN", "temporal_status": "OBSERVED_WINDOW", "model_role": "FUTURE_VALIDATION_ELIGIBLE"},
+    "BOVESPA": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "CLEAN", "temporal_status": "OBSERVED_WINDOW", "model_role": "FUTURE_VALIDATION_ELIGIBLE"},
+    "BMV_IPC": {"provenance_status": "DOCUMENTED_SOURCE", "representation_status": "VERIFIED", "numerical_integrity_status": "CLEAN", "temporal_status": "OBSERVED_WINDOW", "model_role": "FUTURE_VALIDATION_ELIGIBLE"}
+  }
+}
