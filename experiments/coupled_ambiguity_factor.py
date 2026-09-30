@@ -183,6 +183,8 @@ def common_daily_rows(rows):
     return dates,{m:[maps[m][d] for d in dates] for m in maps}
 
 def normalize_train(arrays, nfit):
+    # Freeze each market's standardization using training observations only.
+    # The frozen transform is then applied unchanged to validation and test.
     mu={m:a[:nfit].mean(0) for m,a in arrays.items()}
     sd={m:a[:nfit].std(0) for m,a in arrays.items()}
     for m in sd: sd[m][sd[m]<1e-10]=1.0
@@ -197,7 +199,7 @@ def leave_one_out_factor(z, omit, ntrain):
     return (G-center)@w
 
 def evaluate(arrays, omit, ntrain, nval):
-    z=normalize_train(arrays,ntrain+nval)
+    z=normalize_train(arrays,ntrain)
     f=leave_one_out_factor(z,omit,ntrain)
     y=z[omit]
     best=(np.inf,None)
@@ -232,6 +234,8 @@ def evaluate(arrays, omit, ntrain, nval):
         "delta_rmse":rb-ra,"perm_mean_rmse":float(np.mean(perm)),
         "perm_sd_rmse":float(np.std(perm)),
         "factor_rho1":float(np.corrcoef(f[1:ntrain],f[:ntrain-1])[0,1]),
+        "scaling_fit":"train_only",
+        "factor_fit":"train_only",
     }
 
 def main():
