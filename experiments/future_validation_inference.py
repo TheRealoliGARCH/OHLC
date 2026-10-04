@@ -1,0 +1,89 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy.stats import binomtest
+
+RESULTS = Path("results/future_market_validation.json")
+OUT = Path("results/future_validation_inference.json")
+
+
+def main():
+    rows = json.loads(RESULTS.read_text())
+    ok = [r for r in rows if r.get("status") == "ok"]
+    if len(ok) != 12:
+        raise RuntimeError(f"Expected 12 completed validation cells, found {len(ok)}")
+
+    deltas = np.asarray([r["delta_rmse"] for r in ok], dtype=float)
+    positive = int(np.sum(deltas > 0))
+    negative = int(np.sum(deltas < 0))
+    zero = int(np.sum(deltas == 0))
+
+    # Descriptive diagnostic only: the 12 cells are repeated configurations
+    # on two markets, not 12 independent replications.
+    cell_sign = binomtest(positive, len(deltas), 0.5, alternative="two-sided")
+
+    by_market = {}
+    for market in sorted({r["market"] for r in ok}):
+        md = np.asarray([r["delta_rmse"] for r in ok if r["market"] == market])
+        market_p = np.asarray(
+            [r["perm_p_improve"] for r in ok if r["market"] == market],
+            dtype=float,
+        )
+        by_market[market] = {
+            "n_cells": int(len(md)),
+            "positive_cells": int(np.sum(md > 0)),
+            "negative_cells": int(np.sum(md < 0)),
+            "mean_delta_rmse": float(md.mean()),
+            "median_delta_rmse": float(np.median(md)),
+            "min_delta_rmse": float(md.min()),
+            "max_delta_rmse": float(md.max()),
+            "mean_perm_p_improve": float(market_p.mean()),
+            "median_perm_p_improve": float(np.median(market_p)),
+        }
+
+    cell_p = np.asarray([r["perm_p_improve"] for r in ok], dtype=float)
+    significant_cells = int(np.sum(cell_p < 0.05))
+
+    out = {
+        "schema_version": 1,
+        "n_validation_cells": int(len(ok)),
+        "n_markets": int(len(by_market)),
+        "markets": sorted(by_market),
+        "positive_cells": positive,
+        "negative_cells": negative,
+        "zero_cells": zero,
+        "mean_delta_rmse": float(deltas.mean()),
+        "median_delta_rmse": float(np.median(deltas)),
+        "min_delta_rmse": float(deltas.min()),
+        "max_delta_rmse": float(deltas.max()),
+        "cell_level_sign_test_p_two_sided": float(cell_sign.pvalue),
+        "cell_level_sign_test_status": "descriptive_only_non_independent_cells",
+        "cells_with_perm_p_below_0_05": significant_cells,
+        "perm_p_improve_mean": float(cell_p.mean()),
+        "perm_p_improve_median": float(np.median(cell_p)),
+        "perm_p_improve_min": float(cell_p.min()),
+        "market_level": by_market,
+        "aggregate_permutation_status": "not_computed",
+        "aggregate_permutation_reason": (
+            "The validation artifact does not persist the cell-level permutation "
+            "distributions, and the 12 cells are not independent replications. "
+            "No pooled permutation p-value is manufactured from cell-level p-values."
+        ),
+        "interpretation": (
+            "The 12 validation cells are six repeated configurations on each "
+            "of two held-out markets, not 12 independent market replications. "
+            "The aggregate point estimate is therefore descriptive. Market-level "
+            "replication is n=2 and cannot support a strong generalization claim. "
+            "No cross-cell aggregate permutation p-value is reported."
+        ),
+    }
+
+    OUT.write_text(json.dumps(out, indent=2))
+    print(json.dumps(out, indent=2))
+
+
+if __name__ == "__main__":
+    main()
