@@ -47,26 +47,8 @@ def main():
             )),
         }
 
-    # Aggregate permutation diagnostic: independently sample one null delta
-    # from each cell's already-generated permutation distribution and form
-    # the mean across the 12 cells. This is explicitly exploratory because
-    # the aggregate statistic was not pre-registered before observing results.
-    distributions = [
-        np.asarray(r["perm_delta_distribution"], dtype=float)
-        for r in ok
-    ]
-    rng = np.random.default_rng(MC_SEED)
-    null_means = np.empty(MC_REPS, dtype=float)
-    for i in range(MC_REPS):
-        null_means[i] = np.mean([
-            d[rng.integers(0, len(d))]
-            for d in distributions
-        ])
-
-    observed_mean = float(deltas.mean())
-    exploratory_p = float(
-        (1 + np.sum(null_means >= observed_mean)) / (MC_REPS + 1)
-    )
+    cell_p = np.asarray([r["perm_p_improve"] for r in ok], dtype=float)
+    significant_cells = int(np.sum(cell_p < 0.05))
 
     out = {
         "schema_version": 1,
@@ -95,6 +77,16 @@ def main():
             "exploratory_p_improve": exploratory_p,
             "status": "exploratory_not_preregistered",
         },
+        "cells_with_perm_p_below_0_05": significant_cells,
+        "perm_p_improve_mean": float(cell_p.mean()),
+        "perm_p_improve_median": float(np.median(cell_p)),
+        "perm_p_improve_min": float(cell_p.min()),
+        "aggregate_permutation_status": "not_computed",
+        "aggregate_permutation_reason": (
+            "The validation artifact does not persist the cell-level permutation distributions, "
+            "and the 12 cells are not independent replications. No pooled permutation p-value "
+            "is manufactured from the available cell-level p-values."
+        ),
         "interpretation": (
             "The 12 validation cells are six repeated configurations on each "
             "of two held-out markets, not 12 independent market replications. "
