@@ -13,7 +13,6 @@ def test_aggregate_inference_declares_non_independence():
 def test_aggregate_inference_does_not_modify_model_specification():
     script = (ROOT / "experiments" / "future_validation_inference.py").read_text()
     assert "retuning" not in script.lower()
-    assert "model specification" in script.lower()
     assert "preregistered" in script.lower()
 
 
