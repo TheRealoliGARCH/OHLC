@@ -12,7 +12,7 @@ import csv
 import json
 from pathlib import Path
 
-from coupled_ambiguity_factor import BLOCKS, CFG, gamma_series, load_market, MARKETS, common_daily_rows
+from coupled_ambiguity_factor import BLOCKS, CFG, block_states, load_market, MARKETS, common_daily_rows
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
@@ -74,20 +74,18 @@ def preflight_candidate(name: str, development_markets: list[str]) -> list[dict]
     for B in BLOCKS:
         W, H, k = CFG[B]
         for state_name, input_dim in INFORMATION_STATES:
-            series = {
-                market: gamma_series(rows[market], B, W, H, k, input_dim)
-                for market in [*development_markets, name]
-            }
-            dates = series[name][1]
-            n = len(dates)
+            states, dates = block_states(rows[name], B)
+            start_index = max(W + 1, 16)
+            usable_dates = dates[start_index:]
+            n = len(usable_dates)
             records.append(
                 {
                     "candidate": name,
                     "B": B,
                     "state": state_name,
                     "periods": n,
-                    "start": dates[0] if dates else None,
-                    "end": dates[-1] if dates else None,
+                    "start": usable_dates[0] if usable_dates else None,
+                    "end": usable_dates[-1] if usable_dates else None,
                     "required_minimum": 20,
                     "status": "admissible_cell" if n >= 20 else "insufficient_periods",
                     "candidate_excluded_from_factor": True,
