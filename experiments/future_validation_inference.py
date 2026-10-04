@@ -8,8 +8,6 @@ from scipy.stats import binomtest
 
 RESULTS = Path("results/future_market_validation.json")
 OUT = Path("results/future_validation_inference.json")
-MC_SEED = 20261004
-MC_REPS = 10000
 
 
 def main():
@@ -23,14 +21,17 @@ def main():
     negative = int(np.sum(deltas < 0))
     zero = int(np.sum(deltas == 0))
 
-    # The cell-level sign test is reported only as a descriptive diagnostic:
-    # the 12 cells are repeated configurations on two markets, not 12
-    # independent replications.
+    # Descriptive diagnostic only: the 12 cells are repeated configurations
+    # on two markets, not 12 independent replications.
     cell_sign = binomtest(positive, len(deltas), 0.5, alternative="two-sided")
 
     by_market = {}
     for market in sorted({r["market"] for r in ok}):
         md = np.asarray([r["delta_rmse"] for r in ok if r["market"] == market])
+        market_p = np.asarray(
+            [r["perm_p_improve"] for r in ok if r["market"] == market],
+            dtype=float,
+        )
         by_market[market] = {
             "n_cells": int(len(md)),
             "positive_cells": int(np.sum(md > 0)),
@@ -39,12 +40,8 @@ def main():
             "median_delta_rmse": float(np.median(md)),
             "min_delta_rmse": float(md.min()),
             "max_delta_rmse": float(md.max()),
-            "mean_perm_p_improve": float(np.mean(
-                [r["perm_p_improve"] for r in ok if r["market"] == market]
-            )),
-            "median_perm_p_improve": float(np.median(
-                [r["perm_p_improve"] for r in ok if r["market"] == market]
-            )),
+            "mean_perm_p_improve": float(market_p.mean()),
+            "median_perm_p_improve": float(np.median(market_p)),
         }
 
     cell_p = np.asarray([r["perm_p_improve"] for r in ok], dtype=float)
@@ -58,43 +55,29 @@ def main():
         "positive_cells": positive,
         "negative_cells": negative,
         "zero_cells": zero,
-        "mean_delta_rmse": observed_mean,
+        "mean_delta_rmse": float(deltas.mean()),
         "median_delta_rmse": float(np.median(deltas)),
         "min_delta_rmse": float(deltas.min()),
         "max_delta_rmse": float(deltas.max()),
         "cell_level_sign_test_p_two_sided": float(cell_sign.pvalue),
         "cell_level_sign_test_status": "descriptive_only_non_independent_cells",
-        "market_level": by_market,
-        "aggregate_permutation": {
-            "method": "independent_resampling_from_each_cell_permutation_distribution",
-            "seed": MC_SEED,
-            "replications": MC_REPS,
-            "observed_mean_delta_rmse": observed_mean,
-            "null_mean_delta_rmse": float(null_means.mean()),
-            "null_sd_delta_rmse": float(null_means.std()),
-            "null_q025": float(np.quantile(null_means, 0.025)),
-            "null_q975": float(np.quantile(null_means, 0.975)),
-            "exploratory_p_improve": exploratory_p,
-            "status": "exploratory_not_preregistered",
-        },
         "cells_with_perm_p_below_0_05": significant_cells,
         "perm_p_improve_mean": float(cell_p.mean()),
         "perm_p_improve_median": float(np.median(cell_p)),
         "perm_p_improve_min": float(cell_p.min()),
+        "market_level": by_market,
         "aggregate_permutation_status": "not_computed",
         "aggregate_permutation_reason": (
-            "The validation artifact does not persist the cell-level permutation distributions, "
-            "and the 12 cells are not independent replications. No pooled permutation p-value "
-            "is manufactured from the available cell-level p-values."
+            "The validation artifact does not persist the cell-level permutation "
+            "distributions, and the 12 cells are not independent replications. "
+            "No pooled permutation p-value is manufactured from cell-level p-values."
         ),
         "interpretation": (
             "The 12 validation cells are six repeated configurations on each "
             "of two held-out markets, not 12 independent market replications. "
-            "The aggregate point estimate is therefore reported descriptively. "
-            "Market-level replication is n=2 and cannot support a strong "
-            "generalization claim. The aggregate permutation calculation is "
-            "exploratory because no single cross-cell aggregate statistic was "
-            "pre-registered before the validation results were observed."
+            "The aggregate point estimate is therefore descriptive. Market-level "
+            "replication is n=2 and cannot support a strong generalization claim. "
+            "No cross-cell aggregate permutation p-value is reported."
         ),
     }
 
