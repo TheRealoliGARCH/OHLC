@@ -76,7 +76,7 @@ def preflight_candidate(name: str, development_markets: list[str]) -> list[dict]
         for state_name, input_dim in INFORMATION_STATES:
             states, dates = block_states(rows[name], B)
             start_index = max(W + 1, 16)
-            usable_dates = dates[start_index:]
+            usable_dates = dates[start_index - 1:] if len(states) > start_index else []
             n = len(usable_dates)
             records.append(
                 {
