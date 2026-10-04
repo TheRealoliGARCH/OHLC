@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "purpose": "Pre-declare the temporal admissibility rule for confirmatory out-of-sample validation of the future-validation pool without changing the model specification.",
+  "development_factor_markets": [
+    "SENSEX",
+    "DAX",
+    "FTSE100",
+    "SP500",
+    "SMI"
+  ],
+  "declared_validation_candidates": [
+    "NIKKEI225",
+    "ASX200",
+    "CAC40",
+    "SHANGHAI_COMPOSITE",
+    "TAIWAN_WEIGHTED",
+    "IBEX35",
+    "FTSEMIB",
+    "BOVESPA",
+    "BMV_IPC"
+  ],
+  "temporal_rule": {
+    "calendar_alignment": "exact_date_intersection",
+    "alignment_members": "the five fixed development-factor markets plus the candidate validation market",
+    "forward_fill": false,
+    "backward_fill": false,
+    "global_all_market_intersection": false,
+    "candidate_enters_development_factor": false,
+    "minimum_post_transformation_periods": 20,
+    "required_configuration_cells": "all three existing block sizes crossed with both existing information-state specifications",
+    "admissibility": "A candidate is temporally admissible only if every one of the six existing B-by-information-state cells has at least 20 post-transformation periods after exact-date alignment.",
+    "failure_handling": "A candidate failing the rule is not selectively shortened, imputed, reblocked, or moved into development. It remains declared as a candidate but is not run in confirmatory validation under this design."
+  },
+  "model_specification": {
+    "block_sizes": [20, 40, 60],
+    "information_states": ["low", "full"],
+    "settings_source": "experiments/coupled_ambiguity_factor.py",
+    "retuning_allowed": false
+  },
+  "validation_principles": [
+    "The candidate market is excluded from development-factor construction.",
+    "The development-factor market set is fixed before comparative predictive results are observed.",
+    "Temporal admissibility is determined from calendar overlap and the existing transformation only, not from predictive performance.",
+    "No candidate is selected, removed, or ranked using RMSE, permutation p-values, or any other outcome measure.",
+    "The chronological train/validation/test split and train-only fitting rules remain those already implemented by the validation procedure.",
+    "Permutation inference remains unchanged.",
+    "The preflight may determine that a declared candidate is not temporally admissible; that determination does not authorize any model retuning."
+  ],
+  "non_goals": [
+    "No change to B, W, H, k, rho, ridge penalties, or permutation settings.",
+    "No addition of future-validation candidates to the development factor.",
+    "No imputation or interpolation of non-overlapping dates.",
+    "No performance-based exclusion or inclusion after results are observed.",
+    "No causal interpretation from temporal admissibility."
+  ]
+}

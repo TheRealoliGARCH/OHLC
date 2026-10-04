@@ -1,0 +1,29 @@
+name: future-validation-preflight
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy scipy pytest
+      - name: Test future-validation design
+        run: pytest -q tests/test_future_validation_design.py
+      - name: Run temporal preflight
+        run: python experiments/future_validation_preflight.py
+      - name: Upload preflight results
+        uses: actions/upload-artifact@v4
+        with:
+          name: future-validation-preflight
+          path: results/future_validation_preflight.*
