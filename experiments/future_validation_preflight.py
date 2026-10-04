@@ -73,12 +73,6 @@ def preflight_candidate(name: str, development_markets: list[str]) -> list[dict]
     records: list[dict] = []
     for B in BLOCKS:
         W, H, k = CFG[B]
-        series = {
-            market: gamma_series(rows[market], B, W, H, k, input_dim)
-            for market in [*development_markets, name]
-            for input_dim in [LOW_INPUT_DIM]
-        }
-
         for state_name, input_dim in INFORMATION_STATES:
             series = {
                 market: gamma_series(rows[market], B, W, H, k, input_dim)
